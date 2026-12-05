@@ -8,6 +8,9 @@ on:
     - cron: '10 4,8,12,14 * * *'  # 12:10 / 16:10 / 20:10 / 22:10 轻量
   workflow_dispatch:              # 也可以手动点一下就跑
 
+permissions:
+  contents: write
+
 concurrency:
   group: yunbei
   cancel-in-progress: false
@@ -63,6 +66,16 @@ jobs:
         run: |
           F="log/run_$(TZ=Asia/Shanghai date +%F).log"
           [ -f "$F" ] && tail -n 22 "$F" || echo "没找到日志"
+
+      - name: 更新网页数据并提交
+        if: always()
+        run: |
+          python3 生成状态.py || true
+          git config user.email "actions@github.com"
+          git config user.name "yunbei-bot"
+          git add docs/data.json || true
+          git diff --cached --quiet || git commit -m "更新云贝数据 $(TZ=Asia/Shanghai date +%F\ %H:%M)"
+          git push || true
 
       - name: 保存日志
         if: always()
