@@ -36,6 +36,16 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
   <div class=bar><i id=exbar style="width:0%"></i></div>
 </div>
 
+
+<div class=card>
+  <h2>一键触发</h2>
+  <button id=trig onclick="触发()"
+    style="width:100%;padding:14px;border:0;border-radius:12px;background:#3ddc84;color:#06240f;font-weight:700;font-size:15px">
+    立即跑一轮（不用去 GitHub）
+  </button>
+  <div class=small id=tinfo>第一次点会要你粘一个 GitHub 令牌（只存本机浏览器）</div>
+</div>
+
 <div class=card>
   <h2>最近运行</h2>
   <div id=runs>加载中…</div>
@@ -75,6 +85,29 @@ async function 取运行(){
     const 首=列[0]; if(首) document.getElementById('runbtn').href=首.html_url.replace(/\/runs\/.*/,'');
   }catch(e){document.getElementById('runs').textContent='运行记录加载失败（可能被墙）';}
 }
+
+async function 触发(){
+  let t=localStorage.getItem('gh_token');
+  if(!t){
+    t=prompt('粘贴 GitHub 令牌（fine-grained，只勾 Actions: write 就够）');
+    if(!t) return;
+    localStorage.setItem('gh_token',t.trim());
+    t=t.trim();
+  }
+  const el=document.getElementById('tinfo');
+  el.textContent='提交中…';
+  try{
+    const r=await fetch('https://api.github.com/repos/18184218090/yunbei/actions/workflows/yunbei.yml/dispatches',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify({ref:'main'})
+    });
+    if(r.status===204){ el.innerHTML='<span class=ok>已提交，约 40 秒后下面列表会出现新记录</span>'; setTimeout(()=>location.reload(),4000); }
+    else if(r.status===401||r.status===403){ el.innerHTML='<span class=bad>令牌无效或没权限（需要 Actions: write）</span>'; localStorage.removeItem('gh_token'); }
+    else { el.innerHTML='<span class=warn>提交失败：HTTP '+r.status+'</span>'; }
+  }catch(e){ el.innerHTML='<span class=bad>网络错误：'+e+'</span>'; }
+}
+
 取状态();取运行();setInterval(取状态,60000);
 </script>
 </body></html>
