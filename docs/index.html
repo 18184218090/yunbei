@@ -1,0 +1,80 @@
+<!doctype html><html lang=zh><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name=theme-color content="#0f1115">
+<title>云贝管家 · GitHub</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:14px 14px 30px;background:#0f1115;color:#e8eaed;
+ font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px}
+h1{font-size:17px;margin:0 0 4px}.sub{font-size:12px;color:#6b7280;margin-bottom:12px}
+.card{background:#171a21;border:1px solid #232833;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:13px;color:#8b93a1;font-weight:500;margin:0 0 10px;letter-spacing:.4px}
+.big{font-size:32px;font-weight:700}.big small{font-size:13px;color:#8b93a1;font-weight:400;margin-left:6px}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #1f242e;font-size:14px}
+.row:last-child{border:0}.k{color:#98a0ae}.v{font-variant-numeric:tabular-nums}
+.ok{color:#3ddc84}.bad{color:#ff6b6b}.warn{color:#ffc44d}
+.bar{height:7px;background:#232833;border-radius:4px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3ddc84,#12a05a)}
+a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:13px;
+ background:#3ddc84;color:#06240f;font-weight:700;margin-top:10px}
+.small{font-size:12px;color:#6b7280;margin-top:8px;line-height:1.6}
+</style>
+<body>
+<h1>云贝管家 <span style="font-size:12px;color:#6b7280" id=upd></span></h1>
+<div class=sub>数据来自 GitHub Actions，手机/电脑都不需要开机</div>
+
+<div class=card>
+  <h2>今天赚到的云贝</h2>
+  <div class=big id=today>--<small>云贝</small></div>
+  <div id=detail style="margin-top:8px"></div>
+</div>
+
+<div class=card>
+  <h2>兑换支付宝现金</h2>
+  <div class=row><span class=k>余额</span><span class=v id=bal>--</span></div>
+  <div class=row><span class=k>目标</span><span class=v id=goal>--</span></div>
+  <div class=bar><i id=exbar style="width:0%"></i></div>
+</div>
+
+<div class=card>
+  <h2>最近运行</h2>
+  <div id=runs>加载中…</div>
+  <a class=btn id=runbtn href="#">在 GitHub 上手动跑一轮</a>
+  <div class=small>定时：每天 08:10 / 12:10 / 16:10 / 20:10 / 22:10（北京时间）<br>
+  08:10 那轮含听歌任务，其余是红包雨+看视频+领奖</div>
+</div>
+
+<script>
+const 仓库="18184218090/yunbei";
+async function 取状态(){
+  try{const r=await fetch("data.json?t="+Date.now());const d=await r.json();
+    document.getElementById('upd').textContent=d.更新||'';
+    document.getElementById('today').innerHTML=(d.今日合计||0)+'<small>云贝 · '+(d.账号||'')+'</small>';
+    const keys=Object.keys(d.明细||{});
+    document.getElementById('detail').innerHTML=keys.length?keys.sort((a,b)=>d.明细[b]-d.明细[a])
+      .map(k=>`<div class=row><span class=k>${k}</span><span class="v ok">+${d.明细[k]}</span></div>`).join('')
+      :'<span class=k>今天还没进账</span>';
+    const e=d.兑换||{};
+    document.getElementById('bal').textContent=(e.余额||0)+' 云贝';
+    document.getElementById('goal').textContent=(e.目标||150000)+' 云贝';
+    document.getElementById('exbar').style.width=Math.min(100,e.进度||0)+'%';
+  }catch(e){document.getElementById('today').textContent='还没数据（等 Actions 跑完）';}
+}
+async function 取运行(){
+  try{const r=await fetch("https://api.github.com/repos/"+仓库+"/actions/runs?per_page=6");
+    const d=await r.json();const 列=(d.workflow_runs||[]);
+    if(!列.length){document.getElementById('runs').textContent='还没有运行记录';return;}
+    document.getElementById('runs').innerHTML=列.map(w=>{
+      const 好=w.conclusion==='success',坏=w.conclusion==='failure';
+      const 色=好?'ok':(坏?'bad':'warn');
+      const 时=new Date(w.created_at).toLocaleString('zh-CN',{hour12:false});
+      const 秒=w.run_started_at&&w.updated_at?Math.round((new Date(w.updated_at)-new Date(w.run_started_at))/1000):'';
+      return `<div class=row><span class=k>${时}</span>
+        <span class="v ${色}">${好?'成功':(坏?'失败':w.status)} ${秒?秒+'秒':''}</span></div>`;
+    }).join('');
+    const 首=列[0]; if(首) document.getElementById('runbtn').href=首.html_url.replace(/\/runs\/.*/,'');
+  }catch(e){document.getElementById('runs').textContent='运行记录加载失败（可能被墙）';}
+}
+取状态();取运行();setInterval(取状态,60000);
+</script>
+</body></html>
