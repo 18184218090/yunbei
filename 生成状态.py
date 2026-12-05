@@ -8,7 +8,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 今天 = time.strftime("%Y-%m-%d", time.localtime(time.time() + 8 * 3600))  # 北京时间
-日志 = os.path.join(HERE, "log", "run_%s.log" % 今天)
+候选 = sorted(__import__("glob").glob(os.path.join(HERE, "log", "run_*.log")))
+日志 = 候选[-1] if 候选 else os.path.join(HERE, "log", "run_%s.log" % 今天)
 输出目录 = os.path.join(HERE, "docs")
 os.makedirs(输出目录, exist_ok=True)
 
