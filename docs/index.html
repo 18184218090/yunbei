@@ -21,7 +21,7 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 </style>
 <body>
 <h1>云贝管家 <span style="font-size:12px;color:#6b7280" id=upd></span></h1>
-<div class=sub>数据来自 GitHub Actions，手机/电脑都不需要开机</div>
+<div class=sub>数据来自 GitHub Actions，手机/电脑都不需要开机<br>打不开时用镜像：raw.githack.com/18184218090/yunbei/main/docs/index.html</div>
 
 <div class=card>
   <h2>今天赚到的云贝</h2>
@@ -47,7 +47,7 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 <script>
 const 仓库="18184218090/yunbei";
 async function 取状态(){
-  try{const r=await fetch("data.json?t="+Date.now());const d=await r.json();
+  try{let r;try{r=await fetch("data.json?t="+Date.now());if(!r.ok)throw 0;}catch(_){r=await fetch("https://raw.githack.com/18184218090/yunbei/main/docs/data.json?t="+Date.now());}const d=await r.json();
     document.getElementById('upd').textContent=d.更新||'';
     document.getElementById('today').innerHTML=(d.今日合计||0)+'<small>云贝 · '+(d.账号||'')+'</small>';
     const keys=Object.keys(d.明细||{});
