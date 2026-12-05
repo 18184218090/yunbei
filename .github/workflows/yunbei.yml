@@ -58,6 +58,12 @@ jobs:
         if: always()
         run: python3 兑换.py 检查 || true
 
+      - name: 打印结果摘要
+        if: always()
+        run: |
+          F="log/run_$(TZ=Asia/Shanghai date +%F).log"
+          [ -f "$F" ] && tail -n 22 "$F" || echo "没找到日志"
+
       - name: 保存日志
         if: always()
         uses: actions/upload-artifact@v4
