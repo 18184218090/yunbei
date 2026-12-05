@@ -1,0 +1,67 @@
+name: 云贝自动任务
+
+# 每天 5 轮，时间按北京时间换算成 UTC（GitHub 用 UTC）
+# 北京 08:10 → UTC 00:10 ；12:10 → 04:10 ；16:10 → 08:10 ；20:10 → 12:10 ；22:10 → 14:10
+on:
+  schedule:
+    - cron: '10 0 * * *'          # 08:10 全量（含听歌任务）
+    - cron: '10 4,8,12,14 * * *'  # 12:10 / 16:10 / 20:10 / 22:10 轻量
+  workflow_dispatch:              # 也可以手动点一下就跑
+
+concurrency:
+  group: yunbei
+  cancel-in-progress: false
+
+jobs:
+  跑任务:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: |
+          pip install -q requests pycryptodomex cryptography
+
+      - name: 写入登录凭据（来自 Secrets）
+        env:
+          COOKIE_JSON: ${{ secrets.NCM_COOKIE }}
+        run: |
+          if [ -z "$COOKIE_JSON" ]; then
+            echo "::error::没配置 NCM_COOKIE 这个 Secret"; exit 1
+          fi
+          printf '%s' "$COOKIE_JSON" > cookie.json
+          python3 -c "import json;d=json.load(open('cookie.json'));print('cookie 顶层字段',list(d)[:3])"
+
+      - name: 下载任务引擎 ncmm
+        run: |
+          curl -fL --retry 3 -o ncmm.tgz \
+            "https://ghfast.top/https://github.com/3899/ncmm/releases/download/v1.2.11/ncmm_Linux_x86_64.tar.gz"
+          tar xzf ncmm.tgz
+          chmod +x ncmm
+          ./ncmm --version || true
+
+      - name: 判断这次是轻量还是全量
+        id: mode
+        run: |
+          H=$(TZ=Asia/Shanghai date +%H)
+          if [ "$H" = "08" ]; then echo "mode=全量" >> $GITHUB_OUTPUT; else echo "mode=轻量" >> $GITHUB_OUTPUT; fi
+
+      - name: 跑云贝任务
+        run: bash run.sh "${{ steps.mode.outputs.mode }}"
+
+      - name: 兑换进度记账
+        if: always()
+        run: python3 兑换.py 检查 || true
+
+      - name: 保存日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 运行日志
+          path: log/
+          retention-days: 7
