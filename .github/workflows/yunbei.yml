@@ -63,6 +63,15 @@ jobs:
         if: always()
         run: python3 兑换.py 检查 || true
 
+      - name: 完整任务（看视频/宝箱/刮刮乐/翻卡/扭蛋/红包雨）
+        if: always()
+        env:
+          COOKIE_JSON: ${{ secrets.NCM_COOKIE }}
+        run: |
+          printf '%s' "$COOKIE_JSON" > cookie.json
+          export NCM_COOKIE="$(python3 转Cookie.py)"
+          python3 ncm_tasks.py --tasks sign,chest,reserve,claim,like,follow,listen,video,rain,chances,lottery 2>&1 | tail -60 || true
+
       - name: 打印结果摘要
         if: always()
         run: |
