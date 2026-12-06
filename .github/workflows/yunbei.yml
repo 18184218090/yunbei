@@ -30,7 +30,7 @@ jobs:
 
       - name: 安装依赖
         run: |
-          pip install -q requests pycryptodomex cryptography
+          pip install -q requests pycryptodomex pycryptodome cryptography
 
       - name: 写入登录凭据（来自 Secrets）
         env:
